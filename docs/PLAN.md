@@ -19,7 +19,7 @@ The raw data mostly exists elsewhere (VLR.gg, Liquipedia, TheSpike, bo3.gg, rib.
 | GRID test 2: Series State, one past VCT series down to round segments; record every field returned | Next |
 | GRID test 3: File Download list endpoint for that series; does an Open Access key get the events file or a permissions error? | Next |
 | Open the GCD CSV export, one tab at a time, and confirm the full header row | Done (2026-12-10). See the GCD section below. |
-| Start scheduled GCD snapshots (daily at most) | Script written (`ingest/gcd_snapshot.py`). Where it runs and where snapshots are stored: not decided yet. |
+| Start scheduled GCD snapshots (daily at most) | Running (2026-12-10). `ingest/gcd_snapshot.py` runs daily at 09:17 UTC from a GitHub Action in the private repo `SuperSpicyChips/valproject-data`, which also stores the snapshots. First snapshot of all four tabs taken 2026-12-10. |
 | Decide whether the code is open source | Not decided |
 
 Phase 0 is done when the three GRID tests are written up here, the GCD columns are confirmed, and snapshots are running.
@@ -106,7 +106,7 @@ GCD:
 
 - Answered 2026-12-10: the CSV export works on all tabs; header row and gids are recorded above.
 - How reliably can team blocks be parsed (divider rows, empty slots, HEAD COACH rows)? Answer when the normalizer is written.
-- Where do raw snapshots live, and where does the daily job run? They contain legal names, so they must not go in this repo (it is public) or be served.
+- Answered 2026-12-10: raw snapshots live in the private repo `SuperSpicyChips/valproject-data`, never in this public repo, and the daily job is a GitHub Action there.
 
 GRID:
 
