@@ -1,0 +1,123 @@
+# Plan
+
+Last updated: 2026-12-10. Standing rules are in `/CLAUDE.md`. Anything marked **UNVERIFIED** is unknown until tested; when a test answers it, record the result and the date here.
+
+## Goal
+
+A free, non-commercial Valorant esports data site, VCT first. By the next VCT offseason, anyone can open the site and see where every pro player is, their contract status, who they have played with, and whether stable rosters win more.
+
+The raw data mostly exists elsewhere (VLR.gg, Liquipedia, TheSpike, bo3.gg, rib.gg, Sheep Esports and others). What sets this site apart is the lens: contracts and roster history over time, stability vs. results, the free-agent board, the roster simulator and a clean teammate graph.
+
+## Phases
+
+### Phase 0: sources and snapshots
+
+| Step | Status |
+| --- | --- |
+| Get GRID Open Access | Done (2026-12-10). Key is kept in the `GRID_API_KEY` environment variable, never in the repo. |
+| GRID test 1: Central Data, list Valorant tournaments; note tiers covered and earliest dates | Next |
+| GRID test 2: Series State, one past VCT series down to round segments; record every field returned | Next |
+| GRID test 3: File Download list endpoint for that series; does an Open Access key get the events file or a permissions error? | Next |
+| Open the GCD CSV export, one tab at a time, and confirm the full header row | Not started |
+| Start scheduled GCD snapshots (daily at most) | Proposed, not yet approved |
+| Decide whether the code is open source | Not decided |
+
+Phase 0 is done when the three GRID tests are written up here, the GCD columns are confirmed, and snapshots are running.
+
+### Phase 1: pages, contracts, free agents, simulator
+
+- Player pages and team pages.
+- Current contracts from the latest GCD snapshot.
+- Free-agent board.
+- Roster simulator. Verify Riot's current roster construction rules first (roster size, import limits, contract and registration rules) and cite the source.
+
+### Phase 2: roster history
+
+- Roster stints derived from GRID series participation, combined with GCD snapshots and curated transfers.
+- Roster-history graph per team.
+- Teammate network per player.
+
+### Phase 3: analytics
+
+- Roster stability vs. results.
+- Economy analytics, only if GRID round data actually supports it (see test 2).
+
+### Deferred (do not build yet)
+
+Setup cards, lineup content, collegiate and lower tiers, round search with VOD jumps, community features.
+
+## Architecture
+
+1. **Ingest.** One scheduled job per source. Store raw data untouched, each record with `source` and `fetched_at`. Cache and rate-limit.
+2. **Normalize.** Map every source record to our own player and team IDs through per-source mapping tables (GCD handle, GRID player ID, GRID team ID). Drop legal names here.
+3. **Store.** Postgres. Planned tables: `players`, `teams`, `roster_stints`, `contract_snapshots`, `transfers`, `series`, `games`, `rounds`, plus the mapping tables and raw-data tables.
+4. **Derive.** Roster stints and stability metrics, rebuildable from raw data at any time.
+5. **Web app.** Server-rendered with Next.js. Shareable images and embeds later.
+
+Because every record carries `source`, any one source can be swapped out without rebuilding the others.
+
+## Data sources
+
+### Riot Global Contract Database (GCD)
+
+- Published Google Sheet, "VALORANT Champions Tour Global Contract Database".
+- URL: https://docs.google.com/spreadsheets/d/e/2PACX-1vRmmWiBmMMD43m5VtZq54nKlmj0ZtythsA1qCpegwx-iRptx2HEsG0T3cQlG1r2AIiKxBWnaurJZQ9Q/pubhtml#gid=1819901194
+- Tabs: AMERICAS, CN, EMEA, PACIFIC.
+- Header shows a "Last Update" date in DD/MM/YYYY (last seen 16/11/2026). Riot edits it in place.
+- Columns seen so far: League, Team, Official Tournament name (in-game handle), Role, Legal First Name, Legal Family Name, End Date, Resident Status, and at least one more cut off on the right (probably roster status).
+- Layout: each team is a block of rows (players, empty slots, then a HEAD COACH row), separated by grey divider rows.
+- Current state only, no history. Contracts appear only after league approval.
+- Contains legal names. Never publish them; drop them when normalizing.
+- The HTML view renders as a canvas, so text scraping fails.
+
+### GRID Open Access
+
+- Free, non-commercial program. Covers LoL and VCT. Live data is delayed about 5 minutes.
+- GraphQL, authenticated with an `x-api-key` header (value from `GRID_API_KEY`).
+- Endpoints:
+  - Central Data: `https://api-op.grid.gg/central-data/graphql` (players, teams, titles, tournaments, series; no roster or lineup support yet)
+  - Series State: `https://api-op.grid.gg/live-data-feed/series-state/graphql` (series, games, segments/rounds with buy phase nested, teams, players; end-of-series state stays available for past series)
+  - Statistics Feed: `https://api-op.grid.gg/statistics-feed/graphql` (aggregates only; some filters may need permissions Open Access lacks)
+- Series Events API is not in Open Access.
+- File Download API (`https://api.grid.gg/file-download/list/{seriesId}`) is on the commercial host.
+- Docs: https://docs.grid.gg/public/documentation/api-documentation/getting-started/overview
+
+### Curated transfers
+
+- Hand-logged from official team announcements, each with a source link. Roughly 100+ moves per offseason.
+
+### Ruled out or limited
+
+- Liquipedia API: Enterprise-only.
+- VLR.gg: terms bar commercial exploitation without written permission. Private prototyping only, never published.
+- X/Twitter: scraping violates terms; the official API is paid. Skipped.
+
+## Open questions (UNVERIFIED)
+
+GCD:
+
+- Does the published CSV export (`pub?output=csv&gid=<tab gid>`) work for each tab?
+- What is the full header row, including the column cut off on the right?
+- What are the gid values for each of the four tabs?
+- How reliably can team blocks be parsed (divider rows, empty slots, HEAD COACH rows)?
+- Where do raw snapshots live? They contain legal names, so they must not go in a public repo or be served.
+
+GRID:
+
+- Which Valorant tournaments and tiers does Open Access cover, and how far back?
+- What are the rate limits?
+- Which round fields exist in Series State: buy type, plant site, agents, timestamps, economy values?
+- Do Open Access keys work on the File Download API?
+- Which Statistics Feed filters (`timeWindow`, `tournamentIds`) are allowed?
+- What attribution and publishing terms apply to GRID-derived data on a public site?
+
+Site and legal:
+
+- Current wording of Riot's required fan-content notice.
+- Riot's current VCT roster construction rules (for the simulator).
+
+Decisions:
+
+- Open source or not.
+- Ingestion language and where the scheduled jobs run.
+- Hosting for Postgres and the web app within a zero budget.
