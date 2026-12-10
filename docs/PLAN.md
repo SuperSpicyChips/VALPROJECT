@@ -19,16 +19,28 @@ The raw data mostly exists elsewhere (VLR.gg, Liquipedia, TheSpike, bo3.gg, rib.
 | GRID test 2: Series State, one past VCT series down to round segments; record every field returned | Next |
 | GRID test 3: File Download list endpoint for that series; does an Open Access key get the events file or a permissions error? | Next |
 | Open the GCD CSV export, one tab at a time, and confirm the full header row | Done (2026-12-10). See the GCD section below. |
-| Start scheduled GCD snapshots (daily at most) | Running (2026-12-10). `ingest/gcd_snapshot.py` runs daily at 09:17 UTC from a GitHub Action in the private repo `SuperSpicyChips/valproject-data`, which also stores the snapshots. First snapshot of all four tabs taken 2026-12-10. |
-| Decide whether the code is open source | Not decided |
+| Start scheduled GCD snapshots (daily at most) | Running (2026-12-10). `ingest/gcd_snapshot.py` runs daily at 03:05 UTC (9:05 PM Houston in winter, 10:05 PM in summer) from a GitHub Action in the private repo `SuperSpicyChips/valproject-data`, which also stores the snapshots. First snapshot of all four tabs taken 2026-12-10. |
+| Decide whether the code is open source | Decided 2026-12-10: open source. This repo is public; data stays in the private data repo. |
 
 Phase 0 is done when the three GRID tests are written up here, the GCD columns are confirmed, and snapshots are running.
 
 ### Phase 1: pages, contracts, free agents, simulator
 
-- Player pages and team pages.
+Slice 1 (started 2026-12-10): team and player pages from current GCD contracts.
+
+| Step | Status |
+| --- | --- |
+| `normalize/gcd_contracts.py`: latest snapshots to a handles-only `contracts.json`, plus our player/team ID mapping tables. Runs in the data repo's daily Action. | In review |
+| `web/`: Next.js 16 static site, layout with Riot's notice, home page with data freshness, teams list | In review |
+| Team page `/teams/[id]` | Warick (see `web/ASSIGNMENTS.md`) |
+| Player page `/players/[id]` | Warick |
+| Deploy to Vercel Hobby at `valproject.vercel.app`, rebuilt by a deploy hook when data changes | Warick, steps in `web/README.md` |
+
+Later in Phase 1:
+
+- Player pages and team pages (slice 1 above).
 - Current contracts from the latest GCD snapshot.
-- Free-agent board.
+- Free-agent board. The GCD lists signed people only, so it cannot say who is a free agent; this needs GRID participation or curated transfers.
 - Roster simulator. Verify Riot's current roster construction rules first (roster size, import limits, contract and registration rules) and cite the source.
 
 ### Phase 2: roster history
@@ -50,9 +62,9 @@ Setup cards, lineup content, collegiate and lower tiers, round search with VOD j
 
 1. **Ingest.** One scheduled job per source. Store raw data untouched, each record with `source` and `fetched_at`. Cache and rate-limit.
 2. **Normalize.** Map every source record to our own player and team IDs through per-source mapping tables (GCD handle, GRID player ID, GRID team ID). Drop legal names here.
-3. **Store.** Postgres. Planned tables: `players`, `teams`, `roster_stints`, `contract_snapshots`, `transfers`, `series`, `games`, `rounds`, plus the mapping tables and raw-data tables.
+3. **Store.** For now, JSON files in the private data repo (slice 1 needs nothing more). Postgres later, when GRID data and history need queries. Planned tables: `players`, `teams`, `roster_stints`, `contract_snapshots`, `transfers`, `series`, `games`, `rounds`, plus the mapping tables and raw-data tables.
 4. **Derive.** Roster stints and stability metrics, rebuildable from raw data at any time.
-5. **Web app.** Server-rendered with Next.js. Shareable images and embeds later.
+5. **Web app.** Next.js, built ahead of time as a static export (`output: "export"`), so any static host can serve it. Hosting: Vercel Hobby (decided 2026-12-10). Shareable images and embeds later.
 
 Because every record carries `source`, any one source can be swapped out without rebuilding the others.
 
@@ -119,11 +131,12 @@ GRID:
 
 Site and legal:
 
-- Current wording of Riot's required fan-content notice.
+- Answered 2026-12-10 (https://www.riotgames.com/en/legal): "<Project> was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project." Shown conspicuously; it's in the site footer. Riot also forbids its trademarks in domain names.
+- GRID's required attribution wording, before GRID data first appears on the site.
 - Riot's current VCT roster construction rules (for the simulator).
 
 Decisions:
 
-- Open source or not.
+- Answered 2026-12-10: open source.
 - Ingestion language and where the scheduled jobs run. The GCD script is Python (standard library only); this is not yet a decision for the other jobs.
-- Hosting for Postgres and the web app within a zero budget.
+- Web app hosting answered 2026-12-10: Vercel Hobby, static export so we can move hosts. Postgres hosting still open.
