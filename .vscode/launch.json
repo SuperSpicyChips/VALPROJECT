@@ -1,0 +1,22 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      // Press F5: update the data, start the dev server, open the teams page.
+      "name": "Start site",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "npm run dev",
+      "cwd": "${workspaceFolder}/web",
+      "env": {
+        "CONTRACTS_FILE": "${workspaceFolder}/../valproject-data/normalized/contracts.json"
+      },
+      "preLaunchTask": "Update contract data",
+      "serverReadyAction": {
+        "action": "openExternally",
+        "pattern": "- Local:.+(https?://.+)",
+        "uriFormat": "%s/teams"
+      }
+    }
+  ]
+}
