@@ -1,0 +1,15 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      // Runs before "Start site" in launch.json. Needs the private
+      // valproject-data repo cloned next to this one, never inside it.
+      "label": "Update contract data",
+      "type": "process",
+      "command": "git",
+      "args": ["-C", "${workspaceFolder}/../valproject-data", "pull", "--ff-only"],
+      "presentation": { "reveal": "silent", "panel": "shared" },
+      "problemMatcher": []
+    }
+  ]
+}
