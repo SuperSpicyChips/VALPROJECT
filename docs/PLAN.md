@@ -18,8 +18,8 @@ The raw data mostly exists elsewhere (VLR.gg, Liquipedia, TheSpike, bo3.gg, rib.
 | GRID test 1: Central Data, list Valorant tournaments; note tiers covered and earliest dates | Next |
 | GRID test 2: Series State, one past VCT series down to round segments; record every field returned | Next |
 | GRID test 3: File Download list endpoint for that series; does an Open Access key get the events file or a permissions error? | Next |
-| Open the GCD CSV export, one tab at a time, and confirm the full header row | Not started |
-| Start scheduled GCD snapshots (daily at most) | Proposed, not yet approved |
+| Open the GCD CSV export, one tab at a time, and confirm the full header row | Done (2026-12-10). See the GCD section below. |
+| Start scheduled GCD snapshots (daily at most) | Script written (`ingest/gcd_snapshot.py`). Where it runs and where snapshots are stored: not decided yet. |
 | Decide whether the code is open source | Not decided |
 
 Phase 0 is done when the three GRID tests are written up here, the GCD columns are confirmed, and snapshots are running.
@@ -63,9 +63,17 @@ Because every record carries `source`, any one source can be swapped out without
 - Published Google Sheet, "VALORANT Champions Tour Global Contract Database".
 - URL: https://docs.google.com/spreadsheets/d/e/2PACX-1vRmmWiBmMMD43m5VtZq54nKlmj0ZtythsA1qCpegwx-iRptx2HEsG0T3cQlG1r2AIiKxBWnaurJZQ9Q/pubhtml#gid=1819901194
 - Tabs: AMERICAS, CN, EMEA, PACIFIC.
-- Header shows a "Last Update" date in DD/MM/YYYY (last seen 16/11/2026). Riot edits it in place.
-- Columns seen so far: League, Team, Official Tournament name (in-game handle), Role, Legal First Name, Legal Family Name, End Date, Resident Status, and at least one more cut off on the right (probably roster status).
-- Layout: each team is a block of rows (players, empty slots, then a HEAD COACH row), separated by grey divider rows.
+- CSV export works for every tab (checked 2026-12-10): `https://docs.google.com/spreadsheets/d/e/<published id>/pub?output=csv&gid=<gid>`. It redirects to a `googleusercontent.com` host, returns `text/csv; charset=utf-8`, sends `Cache-Control: private, max-age=300`, and has no ETag or Last-Modified (so no conditional requests).
+- Tab gids: AMERICAS `1856086064`, CN `1474170664`, EMEA `0`, PACIFIC `1819901194`.
+- Row 1 is `Last Update:,<DD/MM/YYYY>`. Each tab has its own date. On 2026-12-10: AMERICAS 05/12/2026, CN 02/07/2026, EMEA 07/12/2026, PACIFIC 16/11/2026. CN's is months old, so CN data may be stale.
+- Row 2 is the header, identical on all four tabs: League, Team, Official Tournament Handle, Role, Legal First Name, Legal Family Name, End Date (Month Day, Year), Resident Status, Roster Status, Team Tag, Team Contact Information.
+- Team Contact Information holds team staff names and emails. We do not need it, so the snapshot script drops it before storing. This is the one deliberate exception to "raw data is stored untouched".
+- Layout: each team is a block of rows (players, empty slots that have only League, Team and Team Tag filled, then a HEAD COACH row), separated by fully empty rows. The CSV has no trailing newline. Only the header row uses quotes.
+- Quirks the normalizer must handle (seen 2026-12-10):
+  - End Date is a year only (`2027`), despite the header. CN writes `2027 Season End`.
+  - Role: `PLAYER` and `HEAD COACH` on AMERICAS, EMEA and PACIFIC. CN uses `ACTIVE PLAYER`, `RESERVE PLAYER`, `HEAD COACH` and `ASSISTANT COACH`.
+  - Roster Status: `Active`, `Reserve`, `Staff`; also `STAFF` (PACIFIC), `Ineligible` and `Ineligible(Loan)` (EMEA).
+  - Resident Status: `Resident`, `Non-Resident`; also `Non-Resident-` (AMERICAS), `RESIDENT` / `NON-RESIDENT` (CN), and `/` (CN, EMEA).
 - Current state only, no history. Contracts appear only after league approval.
 - Contains legal names. Never publish them; drop them when normalizing.
 - The HTML view renders as a canvas, so text scraping fails.
@@ -96,11 +104,9 @@ Because every record carries `source`, any one source can be swapped out without
 
 GCD:
 
-- Does the published CSV export (`pub?output=csv&gid=<tab gid>`) work for each tab?
-- What is the full header row, including the column cut off on the right?
-- What are the gid values for each of the four tabs?
-- How reliably can team blocks be parsed (divider rows, empty slots, HEAD COACH rows)?
-- Where do raw snapshots live? They contain legal names, so they must not go in a public repo or be served.
+- Answered 2026-12-10: the CSV export works on all tabs; header row and gids are recorded above.
+- How reliably can team blocks be parsed (divider rows, empty slots, HEAD COACH rows)? Answer when the normalizer is written.
+- Where do raw snapshots live, and where does the daily job run? They contain legal names, so they must not go in this repo (it is public) or be served.
 
 GRID:
 
@@ -119,5 +125,5 @@ Site and legal:
 Decisions:
 
 - Open source or not.
-- Ingestion language and where the scheduled jobs run.
+- Ingestion language and where the scheduled jobs run. The GCD script is Python (standard library only); this is not yet a decision for the other jobs.
 - Hosting for Postgres and the web app within a zero budget.
