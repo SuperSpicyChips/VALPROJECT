@@ -131,6 +131,11 @@ export const ROSTER_STATUS_LABELS: Record<RosterStatus, string> = {
   ineligible_loan: "Ineligible (on loan)",
 };
 
+/** A code's label from one of the maps above, or "Not stated" when the GCD left it blank. */
+export function labelOrNotStated<K extends string>(labels: Record<K, string>, value: K | null): string {
+  return value ? labels[value] : "Not stated";
+}
+
 /** "2026-12-10T21:17:47Z" -> "10 Dec 2026" */
 export function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString("en-GB", {
