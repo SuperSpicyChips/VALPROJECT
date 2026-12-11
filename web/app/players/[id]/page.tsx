@@ -49,6 +49,9 @@ export default async function PlayerPage(props: PageProps<"/players/[id]">) {
           </tr>
         </tbody>
       </table>
+      <p className="muted">
+        Match history and past teams not on page yet. They will be added later.
+      </p>
     </>
   );
 }
