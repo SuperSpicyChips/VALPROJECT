@@ -2,12 +2,12 @@ import { getTeams, getTeam, getTeamContracts, LEAGUE_NAMES, ROLE_LABELS, getPlay
 import { notFound } from "next/navigation";
 import Link from "next/link";
 
-// 2. Tell Next.js every team ID
+// Tell Next.js every team ID
 export function generateStaticParams() {
   return getTeams().map(team => ({ id: team.id }));
 }
 
-// 3. The page itself
+// The page itself
 export default async function TeamPage(props: PageProps<"/teams/[id]">) {
   const { id } = await props.params;
   const team = getTeam(id);
