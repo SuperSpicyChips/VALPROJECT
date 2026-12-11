@@ -1,4 +1,4 @@
-import { getPlayers, getPlayer, getPlayerContract, getTeam } from "@/lib/contracts";
+import { getPlayers, getPlayer, getPlayerContract, getTeam, ROLE_LABELS, ROSTER_STATUS_LABELS, RESIDENCY_LABELS } from "@/lib/contracts";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 
@@ -28,6 +28,27 @@ export default async function PlayerPage(props: PageProps<"/players/[id]">) {
       <p>
         <Link href={`/teams/${contract.team_id}`}>{team?.name ?? "Not stated"}</Link>
       </p>
+
+      <table>
+        <tbody>
+          <tr>
+            <th>Role</th>
+            <td>{ROLE_LABELS[contract.role]}</td>
+          </tr>
+          <tr>
+            <th>Contract ends</th>
+            <td>{contract.end_year ?? "Not stated"}</td>
+          </tr>
+          <tr>
+            <th>Residency</th>
+            <td>{contract.residency ? RESIDENCY_LABELS[contract.residency] : "Not stated"}</td>
+          </tr>
+          <tr>
+            <th>Status</th>
+            <td>{contract.roster_status ? ROSTER_STATUS_LABELS[contract.roster_status] : "Not stated"}</td>
+          </tr>
+        </tbody>
+      </table>
     </>
   );
 }
