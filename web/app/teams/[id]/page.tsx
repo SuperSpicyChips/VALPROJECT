@@ -1,4 +1,4 @@
-import { getTeams, getTeam, getTeamContracts, LEAGUE_NAMES, ROLE_LABELS, getPlayer, ROSTER_STATUS_LABELS, RESIDENCY_LABELS, formatDate } from "@/lib/contracts";
+import { getTeams, getTeam, getTeamContracts, LEAGUE_NAMES, ROLE_LABELS, getPlayer, ROSTER_STATUS_LABELS, RESIDENCY_LABELS, formatDate, labelOrNotStated } from "@/lib/contracts";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 
@@ -11,10 +11,10 @@ export function generateStaticParams() {
 export default async function TeamPage(props: PageProps<"/teams/[id]">) {
   const { id } = await props.params;
   const team = getTeam(id);
-  const contracts = getTeamContracts(id);
   if (!team) {
     notFound();
   }
+  const contracts = getTeamContracts(id);
   return (
     <>
       <h1>{team.name}</h1>
@@ -37,9 +37,9 @@ export default async function TeamPage(props: PageProps<"/teams/[id]">) {
                 <Link href={`/players/${contract.player_id}`}>{getPlayer(contract.player_id)?.handle}</Link>
               </td>
               <td>{ROLE_LABELS[contract.role]}</td>
-              <td>{contract.roster_status ? ROSTER_STATUS_LABELS[contract.roster_status] : "Not stated"}</td>
+              <td>{labelOrNotStated(ROSTER_STATUS_LABELS, contract.roster_status)}</td>
               <td>{contract.end_year ?? "Not stated"}</td>
-              <td>{contract.residency ? RESIDENCY_LABELS[contract.residency] : "Not stated"}</td>
+              <td>{labelOrNotStated(RESIDENCY_LABELS, contract.residency)}</td>
             </tr>
           ))}
         </tbody>

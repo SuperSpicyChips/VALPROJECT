@@ -1,4 +1,4 @@
-import { getPlayers, getPlayer, getPlayerContract, getTeam, ROLE_LABELS, ROSTER_STATUS_LABELS, RESIDENCY_LABELS } from "@/lib/contracts";
+import { getPlayers, getPlayer, getPlayerContract, getTeam, LEAGUE_NAMES, ROLE_LABELS, ROSTER_STATUS_LABELS, RESIDENCY_LABELS, formatDate, labelOrNotStated } from "@/lib/contracts";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 
@@ -9,10 +9,10 @@ export function generateStaticParams() {
 export default async function PlayerPage(props: PageProps<"/players/[id]">) {
   const { id } = await props.params;
   const player = getPlayer(id);
-  const contract = getPlayerContract(id);
   if (!player) {
     notFound();
   }
+  const contract = getPlayerContract(id);
   if (!contract) {
     return (
       <>
@@ -26,7 +26,8 @@ export default async function PlayerPage(props: PageProps<"/players/[id]">) {
     <>
       <h1>{player.handle}</h1>
       <p>
-        <Link href={`/teams/${contract.team_id}`}>{team?.name ?? "Not stated"}</Link>
+        <Link href={`/teams/${contract.team_id}`}>{team?.name ?? "Not stated"}</Link> ·{" "}
+        {LEAGUE_NAMES[contract.league]}
       </p>
 
       <table>
@@ -41,14 +42,17 @@ export default async function PlayerPage(props: PageProps<"/players/[id]">) {
           </tr>
           <tr>
             <th>Residency</th>
-            <td>{contract.residency ? RESIDENCY_LABELS[contract.residency] : "Not stated"}</td>
+            <td>{labelOrNotStated(RESIDENCY_LABELS, contract.residency)}</td>
           </tr>
           <tr>
             <th>Status</th>
-            <td>{contract.roster_status ? ROSTER_STATUS_LABELS[contract.roster_status] : "Not stated"}</td>
+            <td>{labelOrNotStated(ROSTER_STATUS_LABELS, contract.roster_status)}</td>
           </tr>
         </tbody>
       </table>
+      <p className="muted">
+        From Riot&apos;s Global Contract Database, last checked {formatDate(contract.fetched_at)}
+      </p>
       <p className="muted">
         Match history and past teams not on page yet. They will be added later.
       </p>
